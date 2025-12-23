@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeRide Smart Helmet - Pro v2.0</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-black: #0b0e14;
+            --card-dark: #161b22;
+            --neon-blue: #00d2ff;
+            --neon-red: #ff0040;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--neon-blue);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            height: 100vh;
+        }
+
+        /* Notification Toast */
+        #notification-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 210, 255, 0.15);
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-weight: bold;
+            z-index: 9999;
+            display: none;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+            animation: fadeInOut 3s ease-in-out forwards;
+        }
+
+        /* Crash Overlay - NEW FEATURE */
+        #crash-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 64, 0.9);
+            z-index: 10000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            backdrop-filter: blur(15px);
+            animation: flashRed 0.5s infinite alternate;
+        }
+
+        @keyframes flashRed {
+            from { background: rgba(255, 0, 64, 0.85); }
+            to { background: rgba(100, 0, 20, 0.95); }
+        }
+
+        .crash-data-box {
+            background: #000;
+            border: 2px solid #fff;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            width: 80%;
+            max-width: 400px;
+            color: white;
+            text-align: left;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; top: -50px; }
+            20% { opacity: 1; top: 20px; }
+            80% { opacity: 1; top: 20px; }
+            100% { opacity: 0; top: -50px; }
+        }
+
+        .page {
+            display: none;
+            min-height: 100vh;
+            width: 100%;
+            padding: 25px;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .active-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Text Colors */
+        .text-blue { color: var(--neon-blue) !important; }
+        .text-red { color: var(--neon-red) !important; }
+        .glow-title {
+            font-family: 'Orbitron';
+            color: var(--neon-blue);
+            text-shadow: 0 0 15px rgba(0, 210, 255, 0.5);
+            font-weight: 700;
+        }
+
+        .btn-neon {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 15px 45px;
+            border-radius: 50px;
+            font-weight: 700;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
+            transition: 0.3s;
+        }
+
+        .btn-neon:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        .device-card {
+            background: rgba(0, 210, 255, 0.05);
+            border: 2px solid var(--neon-blue);
+            border-radius: 20px;
+            padding: 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .vital-card {
+            background: var(--card-dark);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid var(--neon-blue);
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .alert-danger-flash {
+            animation: dangerGlow 0.6s infinite alternate;
+            border: 2px solid var(--neon-red) !important;
+        }
+
+        @keyframes dangerGlow {
+            from { box-shadow: 0 0 5px var(--neon-red); }
+            to { box-shadow: 0 0 25px var(--neon-red); }
+        }
+
+        .ecg-box {
+            height: 50px;
+            background: #000;
+            margin-top: 15px;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ecg-svg {
+            position: absolute;
+            width: 200%;
+            height: 100%;
+            animation: ecgMove 2s linear infinite;
+        }
+
+        @keyframes ecgMove {
+            from { left: 0; }
+            to { left: -100%; }
+        }
+
+        .loader-ring {
+            width: 80px;
+            height: 80px;
+            border: 5px solid rgba(0,210,255,0.1);
+            border-top: 5px solid var(--neon-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .sos-btn {
+            background: var(--neon-red);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 10px;
+            font-weight: bold;
+            width: 100%;
+            box-shadow: 0 0 15px rgba(255, 0, 64, 0.4);
+        }
+
+        input {
+            background: transparent !important;
+            border: 1px solid var(--neon-blue) !important;
+            color: var(--neon-blue) !important;
+        }
+
+        input::placeholder {
+            color: rgba(0, 210, 255, 0.5) !important;
+        }
+
+        .badge-red {
+            background: var(--neon-red);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification Overlay -->
+    <div id="notification-toast">
+        <i class="fas fa-cloud-upload-alt me-2"></i> Data sent successfully
+    </div>
+
+    <!-- CRASH ALERT OVERLAY (Hidden by default) -->
+    <div id="crash-overlay">
+        <i class="fas fa-car-crash fa-5x text-white mb-3"></i>
+        <h1 class="text-white fw-bold display-4">ACCIDENT DETECTED!</h1>
+        <p class="text-white lead">Sending Emergency Alert...</p>
+        
+        <!-- Sensor Data Showing Here -->
+        <div class="crash-data-box">
+            <h5 class="border-bottom pb-2 mb-3">PATIENT STATUS:</h5>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Impact Force:</span>
+                <span class="fw-bold text-danger" id="crash-impact-val">0 G</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Heart Rate:</span>
+                <span class="fw-bold text-warning" id="crash-hr-val">0 BPM</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Body Temp:</span>
+                <span class="fw-bold text-info" id="crash-temp-val">0 °C</span>
+            </div>
+            <div class="mt-3 small text-secondary">
+                <i class="fas fa-map-marker-alt me-1"></i> 12.9716° N, 77.5946° E
+            </div>
+        </div>
+
+        <button class="btn btn-light rounded-pill px-5 py-3 mt-4 fw-bold" onclick="cancelCrash()">
+            I AM OKAY (CANCEL)
+        </button>
+    </div>
+
+    <!-- Welcome Page -->
+    <div id="welcome-page" class="page active-page text-center">
+        <div class="mb-4">
+            <i class="fas fa-motorcycle fa-4x text-blue"></i>
+        </div>
+        <h1 class="glow-title mb-2">SAFERIDE</h1>
+        <p class="lead text-red mb-5">SAVE YOUR LIFE. <br><small class="text-blue">Smart Helmet Monitoring</small></p>
+        <div>
+            <button class="btn btn-neon" onclick="showPage('bluetooth-page')">Next <i class="fas fa-chevron-right ms-2"></i></button>
+        </div>
+    </div>
+
+    <!-- Bluetooth Page -->
+    <div id="bluetooth-page" class="page text-center"> 
+        <h3 class="mb-5 glow-title">Searching for Helmet...</h3>
+        <div class="device-card d-flex justify-content-between align-items-center" onclick="startSystemSync()">
+            <div class="d-flex align-items-center">
+                <div class="bg-info bg-opacity-10 p-3 rounded-circle me-3">
+                    <i class="fab fa-bluetooth-b text-blue fs-4"></i>
+                </div>
+                <div class="text-start">
+                    <h6 class="mb-0 text-blue">SafeRide Helmet V2</h6>
+                    <small class="text-red">Ready to Pair</small>
+                </div>
+            </div>
+            <i class="fas fa-plus-circle text-blue fs-4"></i>
+        </div>
+        <p class="mt-4 text-red small">Tap on the helmet name to connect</p>
+    </div>
+
+    <!-- Loading Page -->
+    <div id="loading-page" class="page text-center">
+        <div class="loader-ring"></div>
+        <h4 class="glow-title">Connecting to Cloud...</h4>
+        <p class="text-red">Syncing Heart Rate & GPS sensors</p>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboard-page" class="page">
+        <div class="container p-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="glow-title mb-0">LIVE MONITOR</h5>
+                <span class="badge-red pulse">● RECORDING</span>
+            </div>
+
+            <div class="row g-3">
+                <!-- Heart Rate -->
+                <div class="col-6">
+                    <div class="vital-card" id="hr-card">
+                        <small class="text-red">HEART RATE</small>
+                        <h2 class="mb-0 text-blue"><span id="hr-val">72</span> <small class="fs-6">BPM</small></h2>
+                        <div class="ecg-box">
+                            <svg class="ecg-svg" viewBox="0 0 200 50">
+                                <path d="M0,25 L20,25 L25,10 L30,40 L35,25 L50,25 L70,25 L75,10 L80,40 L85,25 L100,25 L120,25 L125,10 L130,40 L135,25 L150,25 L170,25 L175,10 L180,40 L185,25 L200,25" 
+                                      stroke="#00d2ff" stroke-width="2" fill="none" />
+                            </svg>
+                        </div>
+                        <div id="hr-status" class="small text-blue mt-2">STABLE</div>
+                    </div>
+                </div>
+
+                <!-- Body Temp -->
+                <div class="col-6">
+                    <div class="vital-card">
+                        <small class="text-red">BODY TEMP</small>
+                        <h2 class="mb-0 text-blue"><span id="temp-val">36.5</span> <small class="fs-6">°C</small></h2>
+                        <div class="mt-3 text-red">
+                            <i class="fas fa-thermometer-half fa-2x"></i>
+                        </div>
+                        <div class="small text-red mt-2">Normal Range</div>
+                    </div>
+                </div>
+
+                <!-- Impact Sensor (New) -->
+                <div class="col-12">
+                    <div class="vital-card d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-red">IMPACT SENSOR (G-FORCE)</small>
+                            <h2 class="mb-0 text-blue"><span id="impact-val">1.2</span> <small class="fs-6">G</small></h2>
+                            <small class="text-muted">Vibration Monitor Active</small>
+                        </div>
+                        <div class="text-end">
+                            <button class="btn btn-sm btn-outline-danger" onclick="triggerCrashSimulation()">Simulate Accident</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Safety Support -->
+                <div class="col-12">
+                    <div class="vital-card">
+                        <div class="d-flex justify-content-between mb-2">
+                            <h6 class="text-blue"><i class="fas fa-shield-alt me-2"></i>Safety Support</h6>
+                            <i class="fas fa-map-marker-alt text-red"></i>
+                        </div>
+                        <p class="small text-red mb-3">Live Location: 12.9716° N, 77.5946° E</p>
+
+                        <div class="mb-3" style="height:180px; border-radius: 15px; overflow:hidden; border: 1px solid var(--neon-blue);">
+                            <iframe
+                                src="https://www.google.com/maps?q=12.9716,77.5946&hl=en&z=14&output=embed"
+                                width="100%" height="100%" style="border:0; filter: invert(90%) hue-rotate(180deg);" 
+                                allowfullscreen="" loading="lazy">
+                            </iframe>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-outline-info btn-sm w-100 text-blue border-blue" onclick="showPage('contact-page')">Emergenct No add</button>
+                            </div>
+                            <div class="col-6">
+                                <button class="sos-btn" onclick="sendSOS()">SOS ALARM</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="vital-card text-center py-4" style="background: rgba(0, 210, 255, 0.05);">
+                        <i class="fas fa-user-md fa-2x mb-2 text-red"></i>
+                        <h6 class="mb-1 text-blue">Doctor's Monitor Active</h6>
+                        <small class="text-red">All vitals sharing with Hospital Server</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Page -->
+    <div id="contact-page" class="page">
+        <h4 class="glow-title mb-4">Emergency Contacts</h4>
+        
+        <div id="contact-list">
+            <div class="p-3 bg-dark rounded-4 mb-2 d-flex justify-content-between align-items-center border border-info">
+                <div>
+                    <p class="mb-0 text-blue">HM.ABDULLAH DOCTORS (Dad)</p>
+                    <small class="text-red">+94 0759817361</small>
+                </div>
+                <i class="fas fa-trash text-red" onclick="this.parentElement.remove()"></i>
+            </div>
+        </div>
+        
+        <div class="row mt-4 mb-4 g-2">
+            <div class="col-6">
+                <input type="text" id="contact-name" class="form-control" placeholder="Name">
+            </div>
+            <div class="col-6">
+                <input type="text" id="contact-number" class="form-control" placeholder="Phone">
+            </div>
+        </div>
+        <button class="btn btn-neon w-100 mb-3" id="add-contact-btn">Add Contact</button>
+        
+        <button class="btn btn-outline-danger w-100 mt-auto rounded-pill" onclick="showPage('dashboard-page')">Back to Dashboard</button>
+    </div>
+
+    <script>
+        // Global variables for sensor data
+        let currentHR = 72;
+        let currentTemp = 36.5;
+        let currentImpact = 1.2;
+
+        // Page Navigation
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active-page'));
+            document.getElementById(pageId).classList.add('active-page');
+        }
+
+        // Notification Logic
+        function triggerNotification() {
+            const toast = document.getElementById('notification-toast');
+            // Only show toast if crash overlay is NOT active
+            if(document.getElementById('crash-overlay').style.display !== 'flex') {
+                toast.style.display = 'block';
+                toast.style.animation = 'none';
+                toast.offsetHeight; 
+                toast.style.animation = 'fadeInOut 3s ease-in-out forwards';
+                setTimeout(() => { toast.style.display = 'none'; }, 3000);
+            }
+        }
+
+        // Loading flow
+        function startSystemSync() {
+            showPage('loading-page');
+            setTimeout(() => {
+                showPage('dashboard-page');
+                runLiveSensors();
+                setInterval(triggerNotification, 5000);
+            }, 1500);
+        }
+
+        // Live Sensors
+        function runLiveSensors() {
+            setInterval(() => {
+                // Heart Rate Logic
+                currentHR = Math.floor(Math.random() * (110 - 65 + 1)) + 65;
+                const hrDisplay = document.getElementById('hr-val');
+                const hrCard = document.getElementById('hr-card');
+                const hrStatus = document.getElementById('hr-status');
+                
+                hrDisplay.innerText = currentHR;
+                
+                if(currentHR > 100){
+                    hrCard.classList.add('alert-danger-flash');
+                    hrStatus.innerText = "CRITICAL LIMIT!";
+                    hrStatus.className = "small text-red mt-2 fw-bold";
+                    hrDisplay.parentElement.className = "mb-0 text-red";
+                } else {
+                    hrCard.classList.remove('alert-danger-flash');
+                    hrStatus.innerText = "STABLE";
+                    hrStatus.className = "small text-blue mt-2";
+                    hrDisplay.parentElement.className = "mb-0 text-blue";
+                }
+
+                // Temp Logic
+                currentTemp = (Math.random() * (38.8 - 36.1) + 36.1).toFixed(1);
+                document.getElementById('temp-val').innerText = currentTemp;
+
+                // Normal Impact Logic (Small vibrations)
+                currentImpact = (Math.random() * 1.5).toFixed(1);
+                document.getElementById('impact-val').innerText = currentImpact;
+
+            }, 2000);
+        }
+
+        // --- NEW FEATURE: CRASH SIMULATION ---
+        function triggerCrashSimulation() {
+            // Simulate a high impact crash
+            const crashForce = (Math.random() * (15 - 8) + 8).toFixed(1); // Random between 8G and 15G
+            
+            // Show the data in the overlay
+            document.getElementById('crash-impact-val').innerText = crashForce + " G";
+            document.getElementById('crash-hr-val').innerText = currentHR + " BPM";
+            document.getElementById('crash-temp-val').innerText = currentTemp + " °C";
+
+            // Show Overlay
+            document.getElementById('crash-overlay').style.display = 'flex';
+        }
+
+        function cancelCrash() {
+            document.getElementById('crash-overlay').style.display = 'none';
+        }
+
+        // SOS Alert
+        function sendSOS() {
+            alert("🚨 EMERGENCY SOS INITIATED!\n\n1. Location Sent to Police\n2. Alerts sent to Family\n3. Ambulance tracking started.");
+        }
+
+        // Dynamic Contact Add
+        const contactList = document.getElementById('contact-list');
+        const addBtn = document.getElementById('add-contact-btn');
+
+        addBtn.addEventListener('click', () => {
+            const name = document.getElementById('contact-name').value.trim();
+            const number = document.getElementById('contact-number').value.trim();
+            if(!name || !number) return;
+
+            const div = document.createElement('div');
+            div.className = 'p-3 bg-dark rounded-4 mb-2 d-flex justify-content-between align-items-center border border-info';
+            div.innerHTML = `
+                <div>
+                    <p class="mb-0 text-blue">${name}</p>
+                    <small class="text-red">${number}</small>
+                </div>
+                <i class="fas fa-trash text-red" onclick="this.parentElement.remove()"></i>
+            `;
+            contactList.appendChild(div);
+
+            document.getElementById('contact-name').value = '';
+            document.getElementById('contact-number').value = '';
+        });
+    </script>
+</body>
+</html>
